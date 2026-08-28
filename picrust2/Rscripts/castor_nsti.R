@@ -5,6 +5,7 @@
 
 # Read in quietly to avoid outputting "Loading required package: Rcpp" to stderr.
 library(castor, quietly = TRUE)
+library(data.table, quietly = TRUE)
 
 args <- commandArgs(TRUE)
 
@@ -12,7 +13,11 @@ args <- commandArgs(TRUE)
 full_tree <- read_tree(file = args[1], check_label_uniqueness = TRUE)
 
 # Read in a file with each known tip, 1 per line.
-known_tips <- read.table(args[2], header = FALSE, stringsAsFactors = FALSE)$V1
+known_tips <- data.table::fread(
+  args[2],
+  header = FALSE,
+  stringsAsFactors = FALSE
+)[[1]]
 
 # Read in path to output file.
 output_path <- args[3]
@@ -33,14 +38,13 @@ nsti_values <- nearest_tips$nearest_distance_per_tip[unknown_tips_index]
 nsti_genomes <- full_tree$tip.label[nearest_tips$nearest_tip_per_tip[unknown_tips_index]]
 
 # Make dataframe of study sequences (unknown tips) and nsti values as 2nd column.
-nsti_df <- data.frame(
+nsti_df <- data.table::data.table(
   "sequence" = unknown_tips,
   "metadata_NSTI" = nsti_values,
-  "closest_reference_genome" = nsti_genomes,
-  stringsAsFactors = FALSE
+  "closest_reference_genome" = nsti_genomes
 )
 
-write.table(
+data.table::fwrite(
   x = nsti_df,
   file = output_path,
   sep = "\t",

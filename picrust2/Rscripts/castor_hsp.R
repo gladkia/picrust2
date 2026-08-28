@@ -2,6 +2,7 @@
 
 # Read in quietly to avoid outputting "Loading required package: Rcpp" to stderr.
 library(castor, quietly = TRUE)
+library(data.table, quietly = TRUE)
 
 args <- commandArgs(TRUE)
 
@@ -10,7 +11,12 @@ full_tree <- read_tree(file = args[1], check_label_uniqueness = TRUE)
 if (!is.null(full_tree$edge.length)) {
   full_tree$edge.length[which(full_tree$edge.length == 0)] <- 0.00001
 }
-trait_values <- read.delim(args[2], check.names = FALSE, row.names = 1)
+trait_dt <- data.table::fread(args[2], header = TRUE, data.table = FALSE)
+rownames(trait_dt) <- trait_dt[[1]]
+trait_dt[[1]] <- NULL
+trait_values <- trait_dt
+rm(trait_dt)
+
 hsp_method <- args[3]
 edge_exponent_set <- as.numeric(args[4])
 calc_ci <- as.logical(args[5])
@@ -298,7 +304,7 @@ if (hsp_method %in% c("pic", "scp", "subtree_average")) {
     ci_values$sequence <- unknown_tips
     ci_values <- ci_values[, c("sequence", orig_ci_colnames)]
 
-    write.table(
+    data.table::fwrite(
       ci_values,
       file = ci_outfile,
       sep = "\t",
@@ -326,7 +332,7 @@ if (any(missing_values_by_column == nrow(predicted_values))) {
 }
 
 # Write out predicted values.
-write.table(
+data.table::fwrite(
   predicted_values,
   file = predict_outfile,
   row.names = FALSE,
